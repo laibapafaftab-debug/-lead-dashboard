@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Dashboard — AuraStudio</title>
+<meta name="description" content="Demo lead dashboard for a real estate agency: every inquiry, its urgency, and whether it has been answered.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%230b0f1a'/%3E%3Cpath d='M6 12h4l2-4 2 8 2-4h2' stroke='%238b7fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f1a; --surface:#131826; --surface2:#1b2233;
+    --border:rgba(255,255,255,0.08); --border-strong:rgba(255,255,255,0.16);
+    --text:#edeff5; --text-dim:#9099b0; --text-faint:#7a8499;
+    --violet:#8b7fff; --violet-soft:rgba(139,127,255,0.14);
+    --amber:#ffb648; --amber-soft:rgba(255,182,72,0.14);
+    --green:#4ade80; --green-soft:rgba(74,222,128,0.14);
+    --red:#ff7b7b; --red-soft:rgba(255,123,123,0.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Source Sans 3',system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Manrope',sans-serif;font-weight:700;letter-spacing:-0.01em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .wrap{max-width:1100px;margin:0 auto;padding:36px 20px 70px;}
+  button,input,select{font:inherit;color:inherit;}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+
+  /* SITE NAV */
+  .sitenav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px;}
+  .sitenav a{border:1px solid var(--border-strong);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--text-dim);text-decoration:none;}
+  .sitenav a:hover{border-color:var(--violet);color:var(--text);}
+  .sitenav a[aria-current="page"]{background:var(--violet-soft);border-color:var(--violet);color:var(--text);}
+  .sitenav a:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:26px;}
+  header h1{font-size:clamp(22px,3.4vw,30px);}
+  header p{color:var(--text-dim);font-size:14px;margin-top:4px;}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:5px 12px;white-space:nowrap;}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;}
+  @media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+  .kpi .label{font-size:12.5px;color:var(--text-dim);}
+  .kpi .value{font-family:'Manrope',sans-serif;font-weight:800;font-size:28px;margin-top:4px;font-variant-numeric:tabular-nums;}
+  .kpi .hint{font-size:12px;color:var(--text-faint);margin-top:2px;}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:18px;}
+  .panel h2{font-size:15px;margin-bottom:14px;}
+  .chart{display:flex;align-items:flex-end;gap:10px;height:120px;}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0;}
+  .bar{width:100%;max-width:56px;background:var(--violet);border-radius:6px 6px 2px 2px;min-height:3px;opacity:.9;}
+  .bar-n{font-size:12px;color:var(--text-dim);font-variant-numeric:tabular-nums;}
+  .bar-l{font-size:11.5px;color:var(--text-faint);}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{border:1px solid var(--border-strong);background:transparent;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--text-dim);}
+  .chip[aria-pressed="true"]{background:var(--violet-soft);border-color:var(--violet);color:var(--text);}
+  .toolbar .spacer{flex:1;}
+  .search{background:var(--bg);border:1px solid var(--border-strong);border-radius:9px;padding:8px 12px;min-width:200px;font-size:14px;}
+  .search:focus{border-color:var(--violet);}
+
+  .list{display:flex;flex-direction:column;gap:10px;}
+  .lead{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) auto auto;gap:14px;align-items:center;cursor:pointer;}
+  .lead:hover{border-color:var(--border-strong);}
+  .lead .who{min-width:0;}
+  .lead .name{font-weight:600;font-size:15px;overflow-wrap:anywhere;}
+  .lead .meta{font-size:12.5px;color:var(--text-faint);margin-top:2px;}
+  .lead .msg{font-size:13.5px;color:var(--text-dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0;}
+  .lead.open .msg{-webkit-line-clamp:unset;display:block;}
+  .lead .interest{font-size:12px;color:var(--violet);margin-top:3px;display:block;}
+  .badges{display:flex;flex-direction:column;gap:6px;align-items:flex-start;}
+  .badge{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  .badge.hot{background:var(--amber-soft);color:var(--amber);}
+  .badge.warm{background:var(--violet-soft);color:var(--violet);}
+  .badge.cool{background:rgba(255,255,255,0.08);color:var(--text-dim);}
+  .badge.wait{background:var(--red-soft);color:var(--red);}
+  .badge.ok{background:var(--green-soft);color:var(--green);}
+  .stage{background:var(--bg);border:1px solid var(--border-strong);border-radius:8px;padding:7px 10px;font-size:13px;}
+  @media(max-width:760px){
+    .lead{grid-template-columns:minmax(0,1fr);gap:10px;}
+    .badges{flex-direction:row;flex-wrap:wrap;}
+  }
+  .empty{color:var(--text-faint);text-align:center;padding:36px 12px;border:1px dashed var(--border-strong);border-radius:var(--radius);}
+  .note{font-size:12.5px;color:var(--text-faint);margin-top:22px;}
+  .note code{font-family:'IBM Plex Mono',monospace;color:var(--text-dim);}
+  .back-link{display:inline-block;margin-top:14px;font-size:13.5px;color:var(--violet);}
+  .back-link:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+  @media(prefers-reduced-motion:reduce){*{transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="sitenav" aria-label="Demo pages">
+    <a href="demo.html">1. How a lead comes in</a>
+    <a href="index.html" aria-current="page">2. What the agency sees</a>
+  </nav>
+
+  <header>
+    <div>
+      <h1>Lead Dashboard</h1>
+      <p>Demo Realty &middot; every inquiry, how urgent it is, and whether it has been answered</p>
+    </div>
+    <span class="tag">SAMPLE DATA</span>
+  </header>
+
+  <section class="kpis" aria-label="Summary">
+    <div class="kpi"><div class="label">Leads (last 7 days)</div><div class="value" id="kTotal">0</div><div class="hint">all sources</div></div>
+    <div class="kpi"><div class="label">Hot leads</div><div class="value" id="kHot">0</div><div class="hint">want a call soon</div></div>
+    <div class="kpi"><div class="label">Avg. first reply</div><div class="value" id="kResp">–</div><div class="hint">replied leads only</div></div>
+    <div class="kpi"><div class="label">Waiting for a reply</div><div class="value" id="kWait">0</div><div class="hint">no reply in over 1 hour</div></div>
+  </section>
+
+  <section class="panel" aria-label="Leads per day">
+    <h2>Leads per day</h2>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section aria-label="Leads">
+    <div class="toolbar">
+      <div class="chips" id="chips" role="group" aria-label="Filter by urgency">
+        <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
+        <button class="chip" type="button" data-f="hot" aria-pressed="false">Hot</button>
+        <button class="chip" type="button" data-f="warm" aria-pressed="false">Warm</button>
+        <button class="chip" type="button" data-f="cool" aria-pressed="false">Cool</button>
+        <button class="chip" type="button" data-f="wait" aria-pressed="false">Needs reply</button>
+      </div>
+      <span class="spacer"></span>
+      <input class="search" id="search" type="search" placeholder="Search name or message" aria-label="Search leads">
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <p class="note">This page shows sample data. Changing a stage here is not saved. To use real leads, replace <code>loadLeads()</code> in the script with a fetch from your own database or an n8n webhook that returns the same fields.</p>
+  <a class="back-link" href="demo.html">← Back: see how a lead comes in (automation demo)</a>
+</div>
+
+<script>
+  /* ---------- DATA ----------
+     Each lead: { id, name, email, source, interest, message, level: hot|warm|cool,
+                  stage: new|contacted|viewing|closed, minAgo, responseMin|null }
+     Replace loadLeads() with a fetch() to your database or n8n webhook.
+  */
+  function loadLeads() {
+    return Promise.resolve([
+      { id:1,  name:"Ayesha Khan",   email:"ayesha@example.com",  source:"Website form", interest:"3-bed apartment, DHA Lahore",   message:"Hi, I'm interested in a 3-bedroom apartment in DHA Lahore, budget around 2 crore. Can someone call me this week?", level:"hot",  stage:"new",       minAgo:12,   responseMin:null },
+      { id:2,  name:"Usman Tariq",   email:"usman@example.com",   source:"WhatsApp",     interest:"Plot, Bahria Town",              message:"I want to visit the 10 marla plot tomorrow if it is still available.",                                               level:"hot",  stage:"contacted", minAgo:45,   responseMin:3 },
+      { id:3,  name:"Hina Siddiqui", email:"hina@example.com",    source:"Facebook ad",  interest:"2-bed flat, Gulberg",            message:"What are the prices of 2-bedroom flats in Gulberg? Exploring options for next year.",                                level:"warm", stage:"new",       minAgo:130,  responseMin:null },
+      { id:4,  name:"Bilal Ahmed",   email:"bilal@example.com",   source:"Website form", interest:"House, Johar Town",              message:"Is the 5 marla house in Johar Town still available? Please send details.",                                          level:"warm", stage:"viewing",   minAgo:300,  responseMin:6 },
+      { id:5,  name:"Sana Malik",    email:"sana@example.com",    source:"Website form", interest:"Browsing",                       message:"Just looking around your listings, might reach out later.",                                                         level:"cool", stage:"contacted", minAgo:720,  responseMin:14 },
+      { id:6,  name:"Farhan Ali",    email:"farhan@example.com",  source:"WhatsApp",     interest:"Commercial shop, Model Town",    message:"Need a shop on rent urgently, can someone call me today?",                                                          level:"hot",  stage:"viewing",   minAgo:1500, responseMin:4 },
+      { id:7,  name:"Noor Fatima",   email:"noor@example.com",    source:"Facebook ad",  interest:"Apartment, Bahria Town",         message:"Interested in the payment plan for a 1-bedroom apartment. Maybe I will visit next month.",                           level:"warm", stage:"contacted", minAgo:2000, responseMin:22 },
+      { id:8,  name:"Zain Abbas",    email:"zain@example.com",    source:"Website form", interest:"Browsing",                       message:"Do you have anything in Islamabad?",                                                                                level:"cool", stage:"new",       minAgo:2900, responseMin:null },
+      { id:9,  name:"Mariam Shah",   email:"mariam@example.com",  source:"WhatsApp",     interest:"4-bed house, DHA Lahore",        message:"Ready to buy this month. Please arrange a viewing of the 1 kanal house as soon as possible.",                       level:"hot",  stage:"closed",    minAgo:4200, responseMin:2 },
+      { id:10, name:"Hamza Raza",    email:"hamza@example.com",   source:"Website form", interest:"Plot, DHA Multan",               message:"What is the price per marla? Considering an investment.",                                                           level:"warm", stage:"contacted", minAgo:5500, responseMin:35 },
+      { id:11, name:"Iqra Javed",    email:"iqra@example.com",    source:"Facebook ad",  interest:"Browsing",                       message:"Just checking, thanks.",                                                                                            level:"cool", stage:"closed",    minAgo:7000, responseMin:90 },
+      { id:12, name:"Danish Qureshi",email:"danish@example.com",  source:"WhatsApp",     interest:"Flat, Gulshan-e-Iqbal",          message:"Need a 2-bed flat for rent, budget 60k. Can you call me tomorrow?",                                                 level:"hot",  stage:"contacted", minAgo:9000, responseMin:5 }
+    ]);
+  }
+
+  const STAGES = { new:"New", contacted:"Contacted", viewing:"Viewing booked", closed:"Closed" };
+  const LEVEL_LABEL = { hot:"HOT", warm:"WARM", cool:"COOL" };
+  let leads = [], filter = "all", query = "";
+
+  function isWaiting(l) { return l.stage === "new" && l.responseMin == null && l.minAgo > 60; }
+  function ago(min) {
+    if (min < 60) return min + " min ago";
+    if (min < 1440) return Math.floor(min / 60) + " h ago";
+    return Math.floor(min / 1440) + " d ago";
+  }
+  function respText(m) { return m < 60 ? m + " min" : (m / 60).toFixed(1).replace(".0", "") + " h"; }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function renderKpis() {
+    const week = leads.filter(l => l.minAgo <= 7 * 1440);
+    document.getElementById("kTotal").textContent = week.length;
+    document.getElementById("kHot").textContent = week.filter(l => l.level === "hot").length;
+    const replied = week.filter(l => l.responseMin != null);
+    document.getElementById("kResp").textContent = replied.length
+      ? respText(Math.round(replied.reduce((a, l) => a + l.responseMin, 0) / replied.length)) : "–";
+    document.getElementById("kWait").textContent = leads.filter(isWaiting).length;
+  }
+
+  function renderChart() {
+    const days = Array(7).fill(0);
+    leads.forEach(l => { const d = Math.floor(l.minAgo / 1440); if (d < 7) days[d]++; });
+    const max = Math.max(1, ...days);
+    const chart = document.getElementById("chart"); chart.textContent = "";
+    for (let i = 6; i >= 0; i--) {
+      const col = el("div", "bar-col");
+      col.appendChild(el("div", "bar-n", String(days[i])));
+      const bar = el("div", "bar"); bar.style.height = Math.round((days[i] / max) * 78) + "px"; col.appendChild(bar);
+      col.appendChild(el("div", "bar-l", i === 0 ? "Today" : i + "d ago"));
+      chart.appendChild(col);
+    }
+  }
+
+  function renderList() {
+    const list = document.getElementById("list"); list.textContent = "";
+    const q = query.trim().toLowerCase();
+    const rows = leads.filter(l => {
+      if (filter === "wait" ? !isWaiting(l) : (filter !== "all" && l.level !== filter)) return false;
+      return !q || (l.name + " " + l.message + " " + l.interest).toLowerCase().includes(q);
+    });
+    if (!rows.length) { list.appendChild(el("div", "empty", "No leads match this filter.")); return; }
+    rows.forEach(l => {
+      const row = el("div", "lead");
+      row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", "false");
+      const who = el("div", "who");
+      who.appendChild(el("div", "name", l.name));
+      who.appendChild(el("div", "meta", l.source + " · " + ago(l.minAgo)));
+      const mid = el("div", "");
+      mid.appendChild(el("div", "msg", l.message));
+      mid.appendChild(el("span", "interest", l.interest));
+      const badges = el("div", "badges");
+      badges.appendChild(el("span", "badge " + l.level, LEVEL_LABEL[l.level]));
+      if (isWaiting(l)) badges.appendChild(el("span", "badge wait", "WAITING " + ago(l.minAgo).replace(" ago", "")));
+      else if (l.responseMin != null) badges.appendChild(el("span", "badge ok", "REPLIED IN " + respText(l.responseMin).toUpperCase()));
+      const sel = el("select", "stage"); sel.setAttribute("aria-label", "Stage for " + l.name);
+      Object.keys(STAGES).forEach(k => { const o = el("option", "", STAGES[k]); o.value = k; if (k === l.stage) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener("click", e => e.stopPropagation());
+      sel.addEventListener("keydown", e => e.stopPropagation());
+      sel.addEventListener("change", () => { l.stage = sel.value; renderKpis(); renderList(); });
+      const toggle = () => { const open = row.classList.toggle("open"); row.setAttribute("aria-expanded", String(open)); };
+      row.addEventListener("click", toggle);
+      row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      row.appendChild(who); row.appendChild(mid); row.appendChild(badges); row.appendChild(sel);
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById("chips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+    renderList();
+  });
+  document.getElementById("search").addEventListener("input", e => { query = e.target.value; renderList(); });
+
+  loadLeads().then(data => { leads = data; renderKpis(); renderChart(); renderList(); })
+    .catch(() => { document.getElementById("list").appendChild(el("div", "empty", "Could not load leads. Please try again.")); });
+</script>
+</body>
+</html>
