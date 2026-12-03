@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Automation Demo — Laiba Aftab</title>
+<meta name="description" content="Interactive demo of a lead-response automation for real estate agencies: inquiry in, sorted, saved to a CRM, agent alerted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%230b0f1a'/%3E%3Cpath d='M6 12h4l2-4 2 8 2-4h2' stroke='%238b7fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f1a;
+    --surface:#131826;
+    --surface2:#1b2233;
+    --border:rgba(255,255,255,0.08);
+    --border-strong:rgba(255,255,255,0.16);
+    --text:#edeff5;
+    --text-dim:#9099b0;
+    --text-faint:#7a8499;
+    --violet:#8b7fff;
+    --violet-soft:rgba(139,127,255,0.14);
+    --amber:#ffb648;
+    --amber-soft:rgba(255,182,72,0.14);
+    --green:#4ade80;
+    --green-soft:rgba(74,222,128,0.14);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Source Sans 3',sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Manrope',sans-serif;font-weight:700;letter-spacing:-0.01em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 28px 90px;}
+
+  /* HEADER */
+  .top{margin-bottom:48px;}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:13px;color:var(--text-dim);
+    border:1px solid var(--border-strong);border-radius:999px;
+    padding:6px 14px;margin-bottom:22px;
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+  h1{font-size:clamp(28px,4.2vw,40px);line-height:1.12;max-width:640px;margin-bottom:14px;}
+  .top p{color:var(--text-dim);font-size:16px;max-width:560px;}
+
+  /* SITE NAV */
+  .sitenav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px;}
+  .sitenav a{border:1px solid var(--border-strong);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--text-dim);text-decoration:none;}
+  .sitenav a:hover{border-color:var(--violet);color:var(--text);}
+  .sitenav a[aria-current="page"]{background:var(--violet-soft);border-color:var(--violet);color:var(--text);}
+  .sitenav a:focus-visible,.next-link:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+  .next-link{display:inline-block;margin-top:8px;font-size:13.5px;color:var(--violet);}
+
+  /* LAYOUT */
+  .board{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media(max-width:820px){ .board{grid-template-columns:1fr;} }
+  .board > *{min-width:0;}
+
+  /* FORM PANEL */
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:26px;
+  }
+  .panel h3{font-size:16px;margin-bottom:4px;}
+  .panel .sub{color:var(--text-faint);font-size:13px;margin-bottom:22px;}
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;font-size:12.5px;color:var(--text-dim);margin-bottom:7px;
+  }
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--bg);border:1px solid var(--border-strong);
+    border-radius:9px;padding:11px 13px;color:var(--text);
+    font-family:'Source Sans 3',sans-serif;font-size:14px;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{
+    outline:none;border-color:var(--violet);
+    box-shadow:0 0 0 3px var(--violet-soft);
+  }
+  .field textarea{min-height:96px;resize:vertical;}
+  .run-btn{
+    width:100%;margin-top:4px;
+    background:linear-gradient(95deg,var(--violet),#6f5ff0);
+    color:#fff;border:none;border-radius:10px;
+    font-family:'Manrope',sans-serif;font-weight:700;font-size:14.5px;
+    padding:13px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .15s, box-shadow .15s, opacity .15s;
+  }
+  .run-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(139,127,255,0.35);}
+  .run-btn:focus-visible,.sample-chip:focus-visible,.cta-btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+  .run-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
+  .sim-note{margin-top:10px;font-size:12.5px;color:var(--text-faint);}
+  .sample-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .sample-chip{
+    font-size:12px;color:var(--text-dim);
+    border:1px solid var(--border-strong);border-radius:999px;
+    padding:5px 12px;cursor:pointer;background:transparent;
+    transition:border-color .15s,color .15s;
+  }
+  .sample-chip:hover{border-color:var(--violet);color:var(--text);}
+
+  /* PIPELINE */
+  .pipeline{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:26px;
+  }
+  .pipeline h3{font-size:16px;margin-bottom:4px;}
+  .pipeline .sub{color:var(--text-faint);font-size:13px;margin-bottom:24px;}
+  .stage{
+    display:grid;grid-template-columns:34px 1fr;gap:16px;
+    padding-bottom:26px;position:relative;
+  }
+  .stage:not(:last-child)::before{
+    content:"";position:absolute;left:16px;top:34px;bottom:0;width:1px;
+    background:var(--border-strong);
+  }
+  .stage-icon{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--surface2);border:1px solid var(--border-strong);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--text-faint);
+    transition:background .25s,border-color .25s,color .25s;
+    z-index:1;
+  }
+  .stage.active .stage-icon{
+    background:var(--violet-soft);border-color:var(--violet);color:var(--violet);
+  }
+  .stage.done .stage-icon{
+    background:var(--green-soft);border-color:var(--green);color:var(--green);
+  }
+  .stage-body{padding-top:4px;min-width:0;}
+  .stage-title{font-size:14.5px;font-weight:600;color:var(--text-faint);transition:color .25s;}
+  .stage.active .stage-title,.stage.done .stage-title{color:var(--text);}
+  .stage-detail{
+    margin-top:8px;font-size:13.5px;color:var(--text-dim);
+    max-height:0;overflow:hidden;opacity:0;
+    transition:max-height .35s ease, opacity .35s ease, margin-top .35s ease;
+  }
+  .stage.done .stage-detail{max-height:320px;opacity:1;}
+  .stage-detail .card{
+    background:var(--bg);border:1px solid var(--border);border-radius:10px;
+    padding:12px 14px;margin-top:4px;
+    white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  .sim-tag{display:block;margin-top:6px;font-size:12px;color:var(--text-faint);}
+  .badge{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;
+    padding:3px 9px;border-radius:999px;margin-right:6px;margin-bottom:6px;
+  }
+  .badge.hot{background:var(--amber-soft);color:var(--amber);}
+  .badge.warm{background:var(--violet-soft);color:var(--violet);}
+  .badge.cool{background:rgba(255,255,255,0.08);color:var(--text-dim);}
+  .cal-link{
+    display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+    color:var(--green);font-size:13px;font-weight:600;
+  }
+  .idle-msg{
+    color:var(--text-faint);font-size:13.5px;text-align:center;
+    padding:30px 10px;
+  }
+
+  /* SECTION LABEL */
+  .section-label{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--violet);margin-bottom:18px;
+  }
+
+  /* BEFORE/AFTER */
+  .compare-section{margin-top:56px;}
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:700px){ .compare-grid{grid-template-columns:1fr;} }
+  .compare-card{
+    border-radius:var(--radius);padding:26px;
+  }
+  .compare-card.without{background:var(--surface);border:1px solid var(--border);}
+  .compare-card.with{background:linear-gradient(180deg,var(--violet-soft),var(--surface));border:1px solid rgba(139,127,255,0.35);}
+  .compare-tag{font-family:'Manrope',sans-serif;font-weight:700;font-size:14.5px;margin-bottom:16px;}
+  .compare-card.without .compare-tag{color:var(--text-dim);}
+  .compare-card.with .compare-tag{color:var(--violet);}
+  .compare-card ul{list-style:none;margin-bottom:18px;}
+  .compare-card li{
+    position:relative;padding-left:20px;margin-bottom:10px;font-size:13.5px;color:var(--text-dim);
+  }
+  .compare-card.without li::before{content:"×";position:absolute;left:0;color:#ef6f6f;font-weight:700;}
+  .compare-card.with li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:700;}
+  .compare-time{
+    font-size:13px;color:var(--text-dim);padding-top:14px;border-top:1px solid var(--border);
+  }
+  .compare-time strong{color:var(--text);}
+
+  /* TECH STACK */
+  .stack-section{margin-top:56px;}
+  .stack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  @media(max-width:820px){ .stack-grid{grid-template-columns:1fr 1fr;} }
+  @media(max-width:480px){ .stack-grid{grid-template-columns:1fr;} }
+  .stack-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:22px;
+  }
+  .stack-icon{
+    width:38px;height:38px;border-radius:10px;background:var(--violet-soft);color:var(--violet);
+    display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+  }
+  .stack-name{font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px;}
+  .stack-role{font-size:13px;color:var(--text-dim);}
+
+  /* CTA BOX */
+  .cta-box{
+    margin-top:56px;
+    background:linear-gradient(120deg,var(--surface2),var(--surface));
+    border:1px solid var(--border-strong);
+    border-radius:var(--radius);
+    padding:40px 36px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .cta-box::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 0%, rgba(139,127,255,0.16), transparent 60%);
+  }
+  .cta-box h2{font-size:clamp(20px,3vw,26px);margin-bottom:10px;position:relative;}
+  .cta-box p{color:var(--text-dim);font-size:14.5px;max-width:460px;margin:0 auto 26px;position:relative;}
+  .cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative;}
+  .cta-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;
+    padding:12px 22px;border-radius:10px;text-decoration:none;
+    transition:transform .15s, box-shadow .15s, background .15s;
+  }
+  .cta-btn.primary{background:#25D366;color:#08240f;}
+  .cta-btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(37,211,102,0.35);}
+  .cta-btn.ghost{border:1px solid var(--border-strong);color:var(--text);}
+  .cta-btn.ghost:hover{background:var(--surface2);transform:translateY(-2px);}
+  @media(max-width:600px){ .cta-box{padding:30px 22px;} }
+
+  footer{
+    margin-top:44px;padding-top:24px;border-top:1px solid var(--border);
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    font-size:13px;color:var(--text-faint);
+  }
+  footer a{color:var(--text-dim);}
+  footer a:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+  @media(prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="sitenav" aria-label="Demo pages">
+    <a href="demo.html" aria-current="page">1. How a lead comes in</a>
+    <a href="index.html">2. What the agency sees</a>
+  </nav>
+  <div class="top">
+    <div class="kicker"><span class="dot"></span> Interactive demo</div>
+    <h1>What happens the moment someone inquires about a property</h1>
+    <p>This is a working simulation of the lead-response automation I build for real estate agencies: an inquiry comes in, it is read and sorted, saved to a CRM, and the right agent is alerted with a viewing link ready, all without anyone touching it.</p>
+  </div>
+
+  <div class="board">
+    <!-- FORM -->
+    <div class="panel">
+      <h3>Simulate a lead</h3>
+      <div class="sub">Fill this in like a property buyer would on your site.</div>
+
+      <div class="field">
+        <label for="lname">Name</label>
+        <input id="lname" type="text" placeholder="Ayesha Khan" value="Ayesha Khan">
+      </div>
+      <div class="field">
+        <label for="lemail">Email</label>
+        <input id="lemail" type="email" placeholder="ayesha@example.com" value="ayesha@example.com">
+      </div>
+      <div class="field">
+        <label for="lmsg">Message</label>
+        <textarea id="lmsg" placeholder="Tell us what property you are looking for...">Hi, I'm interested in a 3-bedroom apartment in DHA Lahore, budget around 2 crore. Can someone call me this week?</textarea>
+      </div>
+
+      <button class="run-btn" id="runBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 3v18l15-9L5 3z"/></svg>
+        Run automation
+      </button>
+      <div class="sim-note">Simulation only: no email is sent and no data is saved.</div>
+
+      <div class="sample-row">
+        <button class="sample-chip" type="button" data-sample="hot">Urgent lead</button>
+        <button class="sample-chip" type="button" data-sample="warm">Curious lead</button>
+        <button class="sample-chip" type="button" data-sample="cool">Just browsing</button>
+      </div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div class="pipeline">
+      <h3>Automation pipeline</h3>
+      <div class="sub">n8n workflow: inquiry to agent alert and viewing link (simulated in your browser)</div>
+
+      <div id="stages" aria-live="polite">
+        <div class="stage" data-stage="1">
+          <div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/><path d="M9 13h6M9 17h4"/></svg></div>
+          <div class="stage-body">
+            <div class="stage-title">Inquiry received</div>
+            <div class="stage-detail"><div class="card mono" id="s1out">—</div></div>
+          </div>
+        </div>
+        <div class="stage" data-stage="2">
+          <div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M4 10h1M19 10h1M12 3v1"/></svg></div>
+          <div class="stage-body">
+            <div class="stage-title">Lead is read &amp; classified</div>
+            <div class="stage-detail" id="s2out"></div>
+          </div>
+        </div>
+        <div class="stage" data-stage="3">
+          <div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+          <div class="stage-body">
+            <div class="stage-title">Record created in CRM</div>
+            <div class="stage-detail"><div class="card mono" id="s3out">—</div></div>
+          </div>
+        </div>
+        <div class="stage" data-stage="4">
+          <div class="stage-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg></div>
+          <div class="stage-body">
+            <div class="stage-title">Agent alerted &amp; follow-up sent</div>
+            <div class="stage-detail" id="s4out"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="idle-msg" id="idleMsg">Fill the form and press "Run automation" to see it work.</div>
+      <a class="next-link" href="index.html">Next: see how the agency tracks these leads (demo dashboard) →</a>
+    </div>
+  </div>
+
+  <!-- BEFORE/AFTER COMPARISON -->
+  <div class="compare-section">
+    <div class="section-label">The difference automation makes</div>
+    <div class="compare-grid">
+      <div class="compare-card without">
+        <div class="compare-tag">Without automation</div>
+        <ul>
+          <li>Inquiry sits in the inbox for hours, sometimes days</li>
+          <li>Someone has to read and prioritize every message</li>
+          <li>Details get copy-pasted into a spreadsheet</li>
+          <li>Follow-up is forgotten on busy days</li>
+        </ul>
+        <div class="compare-time">Typical response time: <strong>hours</strong></div>
+      </div>
+      <div class="compare-card with">
+        <div class="compare-tag">With automation</div>
+        <ul>
+          <li>Inquiry is captured and read the moment it arrives</li>
+          <li>Urgency is sorted automatically</li>
+          <li>CRM record is created without touching a keyboard</li>
+          <li>The right agent is alerted and a viewing link is sent</li>
+        </ul>
+        <div class="compare-time">Typical response time: <strong>within minutes</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECH STACK -->
+  <div class="stack-section">
+    <div class="section-label">Tools used in this kind of workflow</div>
+    <div class="stack-grid">
+      <div class="stack-card">
+        <div class="stack-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="12" r="3"/><path d="M6 9v6M8.5 7.5 15.5 10.5M8.5 16.5 15.5 13.5"/></svg></div>
+        <div class="stack-name">n8n</div>
+        <div class="stack-role">Connects every step: the form, the AI, the CRM, and the email</div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></div>
+        <div class="stack-name">ChatGPT (AI)</div>
+        <div class="stack-role">Reads each message and decides how serious the lead is</div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+        <div class="stack-name">Airtable</div>
+        <div class="stack-role">Stores every lead in one organized, searchable place</div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <div class="stack-name">Calendly</div>
+        <div class="stack-role">Lets hot leads book a property viewing, no back-and-forth</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA SECTION -->
+  <div class="cta-box">
+    <h2>Want this running for your agency?</h2>
+    <p>I build this system customized to your forms, your CRM, and your follow-up style. Setup usually takes 3–5 days.</p>
+    <div class="cta-actions">
+      <a href="https://wa.me/923248957840?text=Hi%20Laiba%2C%20I%20saw%20your%20automation%20demo%20and%20I%27m%20interested." class="cta-btn primary" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12.001 2C6.478 2 2 6.477 2 12c0 1.892.526 3.7 1.523 5.28L2 22l4.865-1.485A9.943 9.943 0 0 0 12.001 22C17.523 22 22 17.522 22 12S17.523 2 12.001 2zm0 18.09a8.07 8.07 0 0 1-4.383-1.283l-.314-.19-3.09.943.951-3.04-.204-.324A8.09 8.09 0 1 1 20.09 12a8.098 8.098 0 0 1-8.089 8.09z"/></svg>
+        Chat on WhatsApp
+      </a>
+      <a href="https://www.fiverr.com/s/1qr5Ra9" class="cta-btn ghost" target="_blank" rel="noopener noreferrer">Order on Fiverr</a>
+    </div>
+  </div>
+
+  <footer>
+    <div>Built by Laiba Aftab. This page runs entirely in your browser, no form data is sent anywhere.</div>
+    <a href="https://laibapafaftab-debug.github.io/">laibapafaftab-debug.github.io</a>
+  </footer>
+</div>
+
+<script>
+  const samples = {
+    hot:  { name: "Ayesha Khan", email: "ayesha@example.com", msg: "Hi, I'm interested in a 3-bedroom apartment in DHA Lahore, budget around 2 crore. Can someone call me this week?" },
+    warm: { name: "Bilal Ahmed", email: "bilal@example.com", msg: "What are the prices of 2-bedroom flats in Bahria Town? I'm just exploring options for next year." },
+    cool: { name: "Sana Malik", email: "sana@example.com", msg: "Just looking around your listings, might reach out later." }
+  };
+
+  document.querySelectorAll('.sample-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const s = samples[btn.dataset.sample];
+      document.getElementById('lname').value = s.name;
+      document.getElementById('lemail').value = s.email;
+      document.getElementById('lmsg').value = s.msg;
+    });
+  });
+
+  // Simple keyword rules used only in this demo.
+  const hotRe  = /\b(asap|urgent|urgently|this week|today|tomorrow|immediately|call me|ready to buy|viewing|visit)\b/;
+  const warmRe = /\b(price|prices|cost|budget|curious|exploring|options|interested|considering|maybe|available)\b/;
+
+  function classify(msg) {
+    const text = msg.toLowerCase();
+    if (hotRe.test(text)) return 'hot';
+    if (warmRe.test(text)) return 'warm';
+    return 'cool';
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  const runBtn = document.getElementById('runBtn');
+  const idleMsg = document.getElementById('idleMsg');
+  const stagesEl = document.getElementById('stages');
+
+  function resetStages() {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active', 'done'));
+    document.getElementById('s1out').textContent = '—';
+    document.getElementById('s2out').innerHTML = '';
+    document.getElementById('s3out').textContent = '—';
+    document.getElementById('s4out').innerHTML = '';
+  }
+
+  function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function runAutomation() {
+    const name = document.getElementById('lname').value.trim() || 'Anonymous';
+    const email = document.getElementById('lemail').value.trim() || 'unknown@example.com';
+    const msg = document.getElementById('lmsg').value.trim() || '(no message)';
+
+    runBtn.disabled = true;
+    idleMsg.style.display = 'none';
+    stagesEl.style.display = 'block';
+    resetStages();
+
+    const stages = [1, 2, 3, 4].map(n => document.querySelector(`.stage[data-stage="${n}"]`));
+
+    // Stage 1
+    stages[0].classList.add('active');
+    await wait(500);
+    document.getElementById('s1out').textContent = `name: ${name}\nemail: ${email}\nmessage: "${msg}"`;
+    stages[0].classList.remove('active'); stages[0].classList.add('done');
+    await wait(650);
+
+    // Stage 2
+    stages[1].classList.add('active');
+    await wait(700);
+    const level = classify(msg);
+    const labels = {
+      hot: { badge: 'hot', text: 'High intent: wants a call soon. Alert an agent for an immediate reply.' },
+      warm: { badge: 'warm', text: 'Interested but still exploring. Send details, keep it low pressure.' },
+      cool: { badge: 'cool', text: 'Early stage: add to a nurture sequence, no rush.' }
+    };
+    document.getElementById('s2out').innerHTML =
+      `<span class="badge ${labels[level].badge}">${level.toUpperCase()} LEAD</span>` +
+      `<div class="card">${labels[level].text}</div>` +
+      `<span class="sim-tag">In this demo the sorting uses simple keyword rules.</span>`;
+    stages[1].classList.remove('active'); stages[1].classList.add('done');
+    await wait(650);
+
+    // Stage 3
+    stages[2].classList.add('active');
+    await wait(600);
+    document.getElementById('s3out').textContent =
+      `Airtable → Leads table\nnew row: ${name} | ${email} | status: ${level}`;
+    stages[2].classList.remove('active'); stages[2].classList.add('done');
+    await wait(650);
+
+    // Stage 4
+    stages[3].classList.add('active');
+    await wait(650);
+    const safeEmail = esc(email);
+    if (level === 'hot') {
+      document.getElementById('s4out').innerHTML =
+        `<div class="card">Agent alerted for an immediate call.\nAuto-reply sent to ${safeEmail} with a personalized message.</div>` +
+        `<span class="cal-link">📅 Viewing link included — Calendly slot suggested</span>`;
+    } else if (level === 'warm') {
+      document.getElementById('s4out').innerHTML =
+        `<div class="card">Auto-reply sent to ${safeEmail} with property details.</div>` +
+        `<span class="cal-link">📅 Viewing link included — Calendly slot suggested</span>`;
+    } else {
+      document.getElementById('s4out').innerHTML =
+        `<div class="card">Added to a gentle nurture email sequence. No viewing link sent yet.</div>`;
+    }
+    stages[3].classList.remove('active'); stages[3].classList.add('done');
+
+    runBtn.disabled = false;
+  }
+
+  runBtn.addEventListener('click', runAutomation);
+</script>
+
+</body>
+</html>
